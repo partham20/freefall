@@ -90,6 +90,13 @@ pub const DRIVE_NEEDS_OWN_BRAIN: &str = "nothing done: Drive needs the brain Fre
 /// The binary: `--fake` runs the fake backends on any OS; otherwise the real
 /// Windows backends (Windows only).
 pub fn main() -> i32 {
+    // The window in front right now, before any question or brain start:
+    // a terminal there is ours (rule C in `ownterm`), so Drive never types
+    // into it.
+    #[cfg(windows)]
+    let launch_front = win::ownterm::front();
+    #[cfg(not(windows))]
+    let launch_front = 0;
     let args: Vec<String> = std::env::args().skip(1).collect();
     let a = match runner::parse_args_for(&args, Caps { drive: true }) {
         Ok(a) => a,
@@ -117,15 +124,15 @@ pub fn main() -> i32 {
         };
         runner::run_with_output(CLIENT_NAME, &a, backends, hooks, print).map_err(explain)
     } else {
-        run_real(&a, drive_consent, print)
+        run_real(&a, drive_consent, launch_front, print)
     };
     runner::exit_code(result)
 }
 
 /// A real run, with the bundled brain started first when none listens
 /// (public #1213), before anything is shared. `drive_consent`: this run's
-/// drive gate said yes.
-fn run_real(a: &Args, drive_consent: bool, print: impl FnMut(String)) -> Result<(), String> {
+/// drive gate said yes. `launch_front`: the window in front when `main` began.
+fn run_real(a: &Args, drive_consent: bool, launch_front: isize, print: impl FnMut(String)) -> Result<(), String> {
     let exe = std::env::current_exe().unwrap_or_default();
     let ensured = brain::ensure(&a.brain, &exe, brain::START_WAIT)?;
     let mut started = ensured.started;
@@ -158,7 +165,7 @@ fn run_real(a: &Args, drive_consent: bool, print: impl FnMut(String)) -> Result<
         };
         runner::run_with_output(CLIENT_NAME, a, backends, hooks, print)
     } else {
-        real(a, owner_token, drive_consent, print)
+        real(a, owner_token, drive_consent, launch_front, print)
     };
     match &mut started {
         // The brain this run started: if it died, its own output says why.
@@ -181,12 +188,36 @@ pub fn explain(error: String) -> String {
 }
 
 #[cfg(windows)]
-fn real(a: &Args, owner_token: Option<String>, drive_consent: bool, output: impl FnMut(String)) -> Result<(), String> {
+fn real(
+    a: &Args,
+    owner_token: Option<String>,
+    drive_consent: bool,
+    launch_front: isize,
+    output: impl FnMut(String),
+) -> Result<(), String> {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
     // Acting modes need true per-monitor DPI awareness (physical pixels).
     win::init(matches!(a.mode, Mode::Drive | Mode::Background))?;
     let target = a.private.as_deref().map(win::find_target).transpose()?;
-    let backends = win::backends(target, a.mode == Mode::Background)?;
+    // Drive never reaches Freefall's own terminal (decided once, here).
+    let own = if a.mode == Mode::Drive {
+        win::ownterm::detect(launch_front)
+    } else {
+        ownterm::Own::none()
+    };
+    let backends = win::backends(target, a.mode == Mode::Background, own.clone())?;
     let monitor = win::monitor::Monitor::start()?;
+    // Drive: after the last terminal question and before the first frame,
+    // the terminal gets out of the way; it comes back when this returns.
+    let minimized: Rc<RefCell<Option<win::ownterm::Minimized>>> = Rc::default();
+    let before_capture: Box<dyn FnMut()> = if a.mode == Mode::Drive {
+        let cell = minimized.clone();
+        Box::new(move || *cell.borrow_mut() = Some(win::ownterm::minimize_if_front(&own)))
+    } else {
+        Box::new(|| {})
+    };
     let hooks = RunHooks {
         // Unused without --private (full screen binds nothing).
         target: target.unwrap_or(FAKE_TARGET),
@@ -197,13 +228,22 @@ fn real(a: &Args, owner_token: Option<String>, drive_consent: bool, output: impl
         owner_token,
         drive_consent,
         confirmer: None,
-        before_capture: Box::new(|| {}),
+        before_capture,
     };
-    runner::run_with_output(CLIENT_NAME, a, backends, hooks, output)
+    let result = runner::run_with_output(CLIENT_NAME, a, backends, hooks, output);
+    // The session is gone (nothing held): restore the terminal, drop its input.
+    drop(minimized.borrow_mut().take());
+    result
 }
 
 #[cfg(not(windows))]
-fn real(a: &Args, owner_token: Option<String>, drive_consent: bool, _: impl FnMut(String)) -> Result<(), String> {
+fn real(
+    a: &Args,
+    owner_token: Option<String>,
+    drive_consent: bool,
+    _launch_front: isize,
+    _: impl FnMut(String),
+) -> Result<(), String> {
     let _ = RunHooks {
         target: FAKE_TARGET,
         user_events: Box::new(Vec::new),
@@ -292,7 +332,7 @@ mod tests {
     fn real_backends_say_where_they_run() {
         #[cfg(not(windows))]
         assert!(
-            real(&runner::parse_args(&[]).unwrap(), None, false, |_| {})
+            real(&runner::parse_args(&[]).unwrap(), None, false, 0, |_| {})
                 .unwrap_err()
                 .contains("Windows only")
         );
