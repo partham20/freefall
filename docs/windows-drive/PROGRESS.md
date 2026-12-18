@@ -1,3 +1,3 @@
 # Progress
 
-Done: private copy, design, step 3 (core drive consent + runner plumbing). Next: step 4 (`--display N`, session display rotation for any scope). See PLAN.md and LOG.md.
+Done: private copy, design, steps 3-4 (core drive consent, runner plumbing, `--display N`). Next: step 5 (Windows `main`: drive gate before brain start, unowned-brain refusal, disclosure names display, DPI-awareness check). See PLAN.md and LOG.md.

@@ -3,7 +3,7 @@
 //! ```text
 //! freefall-windows --fake [--brain ws://127.0.0.1:8765/v1/session] [--text "..."]
 //!                  [--mode dry-run|background|guide|drive] [--private NAME]
-//!                  [--seconds N] [--yes] [--drive-consent]
+//!                  [--display N] [--seconds N] [--yes] [--drive-consent]
 //! ```
 //!
 //! Dry-run is the default. `--fake` uses the fake backends (fixture frame,
@@ -44,6 +44,9 @@ pub struct Args {
     /// question (the notice is still shown). Only with `--mode drive`, and
     /// read only by the binary's drive gate, never by the run itself.
     pub drive_consent: bool,
+    /// `--display N`: the display a full-screen run shares (1 = primary, the
+    /// default). Not with `--private`, which picks the target's display.
+    pub display: Option<u32>,
 }
 
 /// What a client binary can do beyond the shared modes.
@@ -70,6 +73,7 @@ pub fn parse_args_for(args: &[String], caps: Caps) -> Result<Args, String> {
         seconds: 30,
         yes: false,
         drive_consent: false,
+        display: None,
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {
@@ -83,6 +87,15 @@ pub fn parse_args_for(args: &[String], caps: Caps) -> Result<Args, String> {
             "--fake" => a.fake = true,
             "--yes" => a.yes = true,
             "--drive-consent" => a.drive_consent = true,
+            "--display" => {
+                a.display = Some(
+                    value()?
+                        .parse()
+                        .ok()
+                        .filter(|n| *n >= 1)
+                        .ok_or("display is a number from 1 (1 is the primary display)")?,
+                )
+            }
             "--help" | "-h" => return Err(USAGE.into()),
             other => return Err(format!("unknown argument {other}\n{USAGE}")),
         }
@@ -100,6 +113,11 @@ pub fn parse_args_for(args: &[String], caps: Caps) -> Result<Args, String> {
     if a.mode == Mode::Drive && !caps.drive {
         return Err("drive mode needs the app's consent flow, which this headless client does not have".into());
     }
+    if a.display.is_some() && a.private.is_some() {
+        return Err(format!(
+            "--display is for full screen; --private picks the display its app is on\n{USAGE}"
+        ));
+    }
     if a.drive_consent && a.mode != Mode::Drive {
         return Err(format!("--drive-consent goes with --mode drive\n{USAGE}"));
     }
@@ -115,7 +133,7 @@ pub fn parse_args_for(args: &[String], caps: Caps) -> Result<Args, String> {
 }
 
 pub const USAGE: &str = "usage: --fake [--brain URL] [--text TEXT] [--mode dry-run|background|guide|drive] [--private NAME] \
-     [--seconds N] [--yes] [--drive-consent]  (drive: Windows only, asked on every run)";
+     [--display N] [--seconds N] [--yes] [--drive-consent]  (drive: Windows only, asked on every run)";
 
 /// The fake app instance `--private` binds to in fake runs.
 pub const FAKE_TARGET: TargetBinding = TargetBinding {
@@ -259,6 +277,19 @@ pub fn run_with_output(
     cfg.owner_token = hooks.owner_token.clone().or_else(|| owner::from_env(&a.brain));
     let verified = cfg.owner_token.is_some();
     cfg.mode = a.mode;
+    if let Some(n) = a.display {
+        // Full screen on another display than the primary, checked before
+        // anything connects.
+        let displays = backends.capture.displays();
+        if !displays.iter().any(|d| d.id == n) {
+            let known: Vec<String> = displays
+                .iter()
+                .map(|d| format!("{} ({}x{})", d.id, d.width_pt.round(), d.height_pt.round()))
+                .collect();
+            return Err(format!("no display {n}: the displays are {}", known.join(", ")));
+        }
+        cfg.scope = CaptureScope::FullScreen { display: n };
+    }
     if let Some(name) = &a.private {
         // Select once. Capture still checks the bound instance on every frame.
         let display = if cfg.platform.as_deref() == Some("windows") {
@@ -898,6 +929,33 @@ mod tests {
             assert!(err.starts_with("--drive-consent goes with --mode drive"), "{err}");
         }
         assert!(USAGE.contains("drive") && USAGE.contains("--drive-consent"));
+    }
+
+    #[test]
+    fn display_is_a_full_screen_choice_checked_before_connecting() {
+        assert_eq!(parse_args(&s(&["--display", "2"])).unwrap().display, Some(2));
+        assert_eq!(parse_args(&s(&[])).unwrap().display, None);
+        for bad in ["0", "x", "-1", ""] {
+            let err = parse_args(&s(&["--display", bad])).unwrap_err();
+            assert!(err.starts_with("display is a number from 1"), "{bad:?}: {err}");
+        }
+        let err = parse_args(&s(&["--display", "2", "--private", "notepad"])).unwrap_err();
+        assert!(err.starts_with("--display is for full screen"), "{err}");
+        assert!(USAGE.contains("--display N"));
+        // The fake capture has display 1 only: --display 2 names what there is
+        // and connects to nothing.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("ws://{}/v1/session", listener.local_addr().unwrap());
+        let a = parse_args(&s(&["--brain", &url, "--display", "2", "--text", "hi"])).unwrap();
+        let err = run_with_output("test", &a, fakes::backends(None).0, RunHooks::fake(), |_| {}).unwrap_err();
+        assert_eq!(err, "no display 2: the displays are 1 (1280x800)");
+        listener.set_nonblocking(true).unwrap();
+        assert!(listener.accept().is_err(), "nothing connected to the brain");
+        // --display 1 is the default made explicit.
+        let (url, brain) = stub_brain(anthropic_brain());
+        let a = parse_args(&s(&["--brain", &url, "--display", "1"])).unwrap();
+        run_with_output("test", &a, fakes::backends(None).0, RunHooks::fake(), |_| {}).unwrap();
+        assert_eq!(brain.join().unwrap().creates[0]["displays"][0]["id"], 1);
     }
 
     #[test]
