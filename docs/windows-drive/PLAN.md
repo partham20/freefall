@@ -16,7 +16,10 @@ Design: [DESIGN.md](DESIGN.md). Branch: `windows-drive` in partham20/freefall (p
 
 ## How to test on Windows (once built)
 1. Build: `pwsh clients/windows/packaging/build-msi.ps1 -HostPython python`, install the MSI.
-2. Or from source on Windows: `cargo build --release -p freefall-windows --manifest-path clients/Cargo.toml` (the brain must then be started by the client or the Start menu entry; Drive refuses a brain started some other way).
+2. Or from source, without the MSI: `cargo build --release --manifest-path clients/Cargo.toml -p freefall-windows`. Drive refuses a brain this launch did not start, and a source build has no bundled brain to start, so give the brain and the client the same owner token. In one PowerShell window, with the brain installed (`pip install -e .`):
+   `$env:FREEFALL_OWNER_TOKEN = python -c "import secrets; print(secrets.token_hex(32))"`
+   `$env:FREEFALL_OWNER_BRAIN = "ws://127.0.0.1:8765/v1/session"`
+   `Start-Process python -ArgumentList "-m","freefall.cli","serve","--only-named-hosted"` (inherits the token), then run `clients\target\release\freefall-windows.exe ...` from the same window.
 3. Safest first run: open Notepad, then `freefall-windows --mode drive --private notepad --text "type hello world"` (input stays on Notepad), type `drive` at the prompt, then press Enter at the recipients question.
 4. Then full screen from the Start menu entry: type `mode`, pick 3, type `drive`, then a task.
 5. Report: scaled display (125%/150%), a second monitor (`--display 2`), Esc twice mid-task, moving the mouse mid-task.
