@@ -24,9 +24,11 @@
 
 pub mod background;
 pub mod brain;
+pub mod confirm;
 pub mod frame;
 pub mod hooks;
 pub mod keys;
+pub mod ownterm;
 pub mod uia;
 pub mod winlist;
 
