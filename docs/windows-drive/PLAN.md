@@ -6,7 +6,7 @@ Design: [DESIGN.md](DESIGN.md). Branch: `windows-drive` in partham20/freefall (p
 ## Steps
 - [x] 1. Private copy of upstream v0.3.0, branch `windows-drive`
 - [x] 2. Design (DESIGN.md)
-- [ ] 3. Core: `consent::drive`, `parse_args_for` + `Caps`, `--drive-consent`, `RunHooks.drive_consent`, config plumbing, USAGE, TODO comment
+- [x] 3. Core: `consent::drive`, `parse_args_for` + `Caps`, `--drive-consent`, `RunHooks.drive_consent`, config plumbing, USAGE, TODO comment
 - [ ] 4. Core: `--display N` for full screen, session display rotation for any scope
 - [ ] 5. Windows: drive gate in `main` before brain start, unowned-brain message, disclosure names display, DPI-awareness check in `win::init`
 - [ ] 6. Launcher `freefall.cmd`: mode picker (dry-run / background / drive), `%SystemRoot%\System32\timeout.exe` with ping fallback, `--seconds 300` for acting modes
