@@ -484,3 +484,28 @@ fn drive_never_types_into_or_clicks_on_its_own_terminal() {
         Err(OWN_TERMINAL.to_string())
     );
 }
+
+#[test]
+fn a_confirmation_box_closes_on_cancel_and_never_answers_yes() {
+    if !enabled() {
+        return;
+    }
+    use freefall_client_core::safety::Confirmer;
+    win::init(false).unwrap();
+    let mut c = win::confirm::WinConfirmer::new();
+    c.begin("e2e: press return (nothing will happen)", Duration::from_secs(30));
+    // The box comes up on its own thread; the session thread is never blocked.
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !c.box_open() && Instant::now() < deadline {
+        assert_eq!(c.poll(), None, "no answer while the box is open");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(c.box_open(), "the box opened");
+    c.cancel();
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while c.box_open() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(!c.box_open(), "cancel closed the box");
+    assert_ne!(c.poll(), Some(true), "a cancelled question is never a Yes");
+}

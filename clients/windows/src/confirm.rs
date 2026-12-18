@@ -1,7 +1,9 @@
 //! The words of the Yes/No box that asks the user about one step (a
-//! `confirm.request`), pure and tested on any OS. The box itself is
-//! `win::confirm`. The brain's summary is data: it is shown, cleaned and
-//! cut, never interpreted.
+//! `confirm.request`), and what happens after a Yes; pure and tested on any
+//! OS. The box itself is `win::confirm`. The brain's summary is data: it is
+//! shown, cleaned and cut, never interpreted.
+
+use std::time::Duration;
 
 /// The box's title.
 pub const TITLE: &str = "Freefall: allow this step?";
@@ -42,9 +44,69 @@ pub fn box_text(summary: &str, seconds: u64) -> String {
     )
 }
 
+/// After a Yes, how long the window that was in front gets to come back
+/// before the answer becomes No.
+pub const RESTORE_WAIT: Duration = Duration::from_millis(500);
+/// Closing the box normally re-activates that window by itself; after this
+/// long, one `SetForegroundWindow` is tried.
+pub const RESTORE_NUDGE: Duration = Duration::from_millis(100);
+
+/// What to do next after the user's Yes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AfterYes {
+    /// The window that was in front is back (or there was none): Yes stands.
+    Yes,
+    /// It did not come back in time: an approved step must not land
+    /// somewhere else, so the answer is No.
+    No,
+    /// Ask Windows once to bring it back.
+    Nudge,
+    /// Look again shortly.
+    Wait,
+}
+
+/// `saved`: the window in front before the box opened (0: none). `front`:
+/// the window in front now. `since`: time since the box closed. `nudged`:
+/// the one `SetForegroundWindow` was already tried.
+pub fn after_yes(saved: isize, front: isize, since: Duration, nudged: bool) -> AfterYes {
+    if saved == 0 || front == saved {
+        AfterYes::Yes
+    } else if since >= RESTORE_WAIT {
+        AfterYes::No
+    } else if !nudged && since >= RESTORE_NUDGE {
+        AfterYes::Nudge
+    } else {
+        AfterYes::Wait
+    }
+}
+
+/// Said when a Yes turns into No because the window could not come back.
+pub const NOT_RESTORED: &str = "confirm: could not return to the window that was in front, so the answer is No";
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_yes_stands_only_once_the_window_in_front_is_back() {
+        let ms = Duration::from_millis;
+        assert_eq!(after_yes(0, 9, ms(0), false), AfterYes::Yes, "nothing was in front");
+        assert_eq!(after_yes(5, 5, ms(0), false), AfterYes::Yes, "back at once");
+        assert_eq!(
+            after_yes(5, 9, ms(10), false),
+            AfterYes::Wait,
+            "closing the box re-activates it"
+        );
+        assert_eq!(after_yes(5, 9, ms(100), false), AfterYes::Nudge);
+        assert_eq!(after_yes(5, 9, ms(150), true), AfterYes::Wait, "nudged once only");
+        assert_eq!(after_yes(5, 5, ms(300), true), AfterYes::Yes);
+        assert_eq!(after_yes(5, 9, ms(500), true), AfterYes::No);
+        assert_eq!(
+            after_yes(5, 0, ms(900), false),
+            AfterYes::No,
+            "nothing in front is not the old window"
+        );
+    }
 
     #[test]
     fn the_box_names_the_step_the_time_left_and_how_to_stop() {
