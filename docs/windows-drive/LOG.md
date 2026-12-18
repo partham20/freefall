@@ -19,3 +19,5 @@ Times IST.
 
 - 2026-12-18 13:12 IST: All checks on PR 4 green except dependency-review (Dependency graph off; owner's switch). Partha said "do everything and merge"; squash-merged PR 4 into main as cea386c.
 - 2026-12-18 13:12 IST: Next step he asked for: a fully working build. No MSI download existed (CI built and threw it away; release.yml only runs on v* tags and makes a draft release). Decision: CI's msi job now uploads the tested MSI as an artifact (14 days), so he can install it without building. Did not tag a release (stays a maintainer's call). Launcher already makes the owner token itself when it starts the brain, so drive from the Start menu needs no manual token.
+
+- 2026-12-18 22:05 IST: PR 5 green after one re-run (dependency-review passed once Partha enabled Dependency graph; python-windows timing test test_another_key_just_after_the_prompt_still_interrupts_the_line[0.01] failed once on a loaded runner, passed on re-run; test untouched since 0.3.0). Merged PR 5 as 015605e. MSI download: artifact Freefall-windows-x64-msi on Actions run 50250322055 (kept 14 days). Next: Partha installs it and runs PLAN.md "How to test on Windows".
