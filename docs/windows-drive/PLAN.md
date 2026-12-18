@@ -10,7 +10,7 @@ Design: [DESIGN.md](DESIGN.md). Branch: `windows-drive` in partham20/freefall (p
 - [x] 4. Core: `--display N` for full screen, session display rotation for any scope
 - [x] 5. Windows: drive gate in `main` before brain start, unowned-brain message, disclosure names display, DPI-awareness check in `win::init`
 - [x] 6. Launcher `freefall.cmd`: mode picker (dry-run / background / drive), `%SystemRoot%\System32\timeout.exe` with ping fallback, `--seconds 300` for acting modes
-- [ ] 7. Tests: runner, consent, session_fake, launcher pytest; gates `make test-windows`, `make check-windows`, clippy `-D warnings`, `make test-clients`
+- [x] 7. Tests: runner, consent, session_fake, launcher pytest; gates `make test-windows`, `make check-windows`, clippy `-D warnings`, `make test-clients`
 - [ ] 8. Docs: clients/windows/README.md "Drive mode (experimental)", clients/README.md modes, release-notes Unreleased entry
 - [ ] 9. PR into `main` of partham20/freefall (not upstream). No merge, no release.
 
