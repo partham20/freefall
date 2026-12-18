@@ -12,7 +12,7 @@ Design: [DESIGN.md](DESIGN.md). Branch: `windows-drive` in partham20/freefall (p
 - [x] 6. Launcher `freefall.cmd`: mode picker (dry-run / background / drive), `%SystemRoot%\System32\timeout.exe` with ping fallback, `--seconds 300` for acting modes
 - [x] 7. Tests: runner, consent, session_fake, launcher pytest; gates `make test-windows`, `make check-windows`, clippy `-D warnings`, `make test-clients`
 - [x] 8. Docs: clients/windows/README.md "Drive mode (experimental)", clients/README.md modes, release-notes Unreleased entry
-- [ ] 9. PR into `main` of partham20/freefall (not upstream). No merge, no release.
+- [x] 9. PR into `main` of partham20/freefall (not upstream). No merge, no release.
 
 ## How to test on Windows (once built)
 1. Build: `pwsh clients/windows/packaging/build-msi.ps1 -HostPython python`, install the MSI.
