@@ -194,6 +194,8 @@ fn real(a: &Args, owner_token: Option<String>, drive_consent: bool, output: impl
         consent: Some(Gate::terminal(a.yes).sharing(disclosure(a))),
         owner_token,
         drive_consent,
+        confirmer: None,
+        before_capture: Box::new(|| {}),
     };
     runner::run_with_output(CLIENT_NAME, a, backends, hooks, output)
 }
@@ -206,6 +208,8 @@ fn real(a: &Args, owner_token: Option<String>, drive_consent: bool, _: impl FnMu
         consent: Some(Gate::terminal(a.yes)),
         owner_token,
         drive_consent,
+        confirmer: None,
+        before_capture: Box::new(|| {}),
     };
     Err("the real Windows backends run on Windows only; use --fake here".into())
 }
