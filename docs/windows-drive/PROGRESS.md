@@ -1,3 +1,3 @@
 # Progress
 
-Done: private copy, design, steps 3-4 (core drive consent, runner plumbing, `--display N`). Next: step 5 (Windows `main`: drive gate before brain start, unowned-brain refusal, disclosure names display, DPI-awareness check). See PLAN.md and LOG.md.
+Done: private copy, design, steps 3-5 (core consent + runner, `--display N`, Windows drive gate, unowned-brain refusal, DPI check). Next: step 6 (launcher `freefall.cmd` mode picker, System32 timeout, `--seconds 300`). See PLAN.md and LOG.md.
