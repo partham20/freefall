@@ -36,7 +36,7 @@ Fixes from the first real-PC run. Design: [DESIGN-2.md](DESIGN-2.md). Each step 
 - [x] R6. Windows, confirmation box: `win/confirm.rs` (`WinConfirmer`: helper thread, saved foreground window, restore, cancel); `lib.rs` sets it when stdin is a terminal, `--yes` is absent and the mode is Drive or Background; `drive_notice(a, asks)` with both sentences and the "terminal is minimized" line; update the notice tests; e2e begin/cancel case. Checks: `cargo fmt --check`, `make check-windows`, `make test-windows`, `make ci-rust`.
 - [x] R7. Brain keys: `src/freefall/winenv.py` (`fill_keys`), call in `cmd_serve`, `serve_notes` wording, `FREEFALL_NO_USER_ENV_KEYS`; `tests/test_winenv_keys.py`. Checks: `pytest tests/test_winenv_keys.py tests/test_missing_key.py tests/test_missing_key_544.py`, `make ci-lint`.
 - [x] R8. Launcher and docs: `freefall.cmd` notice line, `tests/test_windows_msi_installer.py`, `clients/windows/README.md` Drive section, `docs/release-notes/unreleased.md`, LOG.md and PROGRESS.md. Checks: `pytest tests/test_windows_msi_installer.py tests/test_check_msi.py`, then the full set once: `cargo fmt --check`, `make ci-rust`, `make test-windows`, `make check-windows`, `make test-clients`.
-- [ ] R9. PR into `main` of partham20/freefall (not upstream); CI builds the MSI artifact.
+- [x] R9. PR into `main` of partham20/freefall (not upstream); CI builds the MSI artifact.
 
 ### Retest on the real PC (after R9)
 1. Start menu entry with the key only at User scope: the brain window's note names the variable and "user environment variables"; the key itself is never shown.
