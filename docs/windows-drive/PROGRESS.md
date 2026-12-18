@@ -8,4 +8,5 @@ Round 2 (DESIGN-2.md, PLAN.md R1-R9) on branch windows-drive-round2: confirm box
 - R4 done: own-terminal guard in Drive (detect once at launch, minimize while working, refuse batches that reach it, flush console input at the end). Compiles for Windows; Win32 parts not run here.
 - R5 done: the brain recovers from `own_terminal` in Drive (hint, at most MAX_RECOVERIES in a row); every other Drive refusal still stops.
 - R6 done: Windows Yes/No box for steps that need a confirmation (Drive and Background, terminal on stdin, no `--yes`); notice updated. Compiles for Windows; the box itself not run here.
-Next: R7 (brain reads missing keys from HKCU\Environment).
+- R7 done: `freefall serve` on Windows fills missing key variables from HKCU\Environment (opt out `FREEFALL_NO_USER_ENV_KEYS=1`); the note names the variable only.
+Next: R8 (launcher notice line, README, release notes), then R9 (PR).
