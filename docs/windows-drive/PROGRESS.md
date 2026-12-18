@@ -1,3 +1,3 @@
 # Progress
 
-Done: private copy, design, steps 3-7 (code and tests; all Linux-side gates green). Next: step 8 docs (clients/windows/README.md Drive mode, clients/README.md modes, release-notes unreleased.md). Step 9 (PR) is left to the user. See PLAN.md and LOG.md.
+Done: steps 1-8 (design, code, tests, launcher, docs); all Linux-side gates green. Not done: step 9 (PR into partham20/freefall main, user's call) and any run on a real Windows PC (see PLAN.md "How to test on Windows"). See LOG.md.
