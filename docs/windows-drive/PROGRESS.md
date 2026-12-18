@@ -1,3 +1,3 @@
 # Progress
 
-Done: private copy, design, steps 3-5 (core consent + runner, `--display N`, Windows drive gate, unowned-brain refusal, DPI check). Next: step 6 (launcher `freefall.cmd` mode picker, System32 timeout, `--seconds 300`). See PLAN.md and LOG.md.
+Done: private copy, design, steps 3-6 (core consent + runner, `--display N`, Windows drive gate + DPI check, launcher mode picker). Next: step 7 (full gates: `make test-windows`, `make check-windows`, clippy, `make test-clients`, pytest), then step 8 docs. See PLAN.md and LOG.md.
